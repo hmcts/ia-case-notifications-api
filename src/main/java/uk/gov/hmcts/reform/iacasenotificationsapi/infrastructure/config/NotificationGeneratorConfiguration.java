@@ -9,6 +9,7 @@ import uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.Message;
 import uk.gov.hmcts.reform.iacasenotificationsapi.domain.personalisation.appellant.email.AppellantUpdateFtpaDecision24WeeksLrContentPersonalisationEmail;
 import uk.gov.hmcts.reform.iacasenotificationsapi.domain.personalisation.appellant.email.AppellantUpdateFtpaDecisionPersonalisationEmail;
 import uk.gov.hmcts.reform.iacasenotificationsapi.domain.personalisation.appellant.letter.AppellantInternalUpdateFtpaDecisionLetterPersonalisation;
+import uk.gov.hmcts.reform.iacasenotificationsapi.domain.personalisation.appellant.letter.AppellantInternalUpdateFtpaDecisionRepresentedLetterPersonalisation;
 import uk.gov.hmcts.reform.iacasenotificationsapi.domain.personalisation.appellant.sms.AppellantUpdateFtpaDecisionPersonalisationSms;
 import uk.gov.hmcts.reform.iacasenotificationsapi.domain.personalisation.homeoffice.HomeOfficeUpdateFtpaDecisionPersonalisation;
 import uk.gov.hmcts.reform.iacasenotificationsapi.domain.personalisation.legalrepresentative.LegalRepresentativeUpdateFtpaDecisionPersonalisation;
@@ -6668,12 +6669,16 @@ public class NotificationGeneratorConfiguration {
     @Bean("internalUpdateFtpaDecisionLetterNotificationGenerator")
     public List<NotificationGenerator> internalUpdateFtpaDecisionLetterNotificationGenerator(
         AppellantInternalUpdateFtpaDecisionLetterPersonalisation appellantInternalUpdateFtpaDecisionLetterPersonalisation,
+        AppellantInternalUpdateFtpaDecisionRepresentedLetterPersonalisation appellantInternalUpdateFtpaDecisionRepresentedLetterPersonalisation,
         GovNotifyNotificationSender notificationSender,
         NotificationIdAppender notificationIdAppender
     ) {
         return List.of(
             new LetterNotificationGenerator(
-                newArrayList(appellantInternalUpdateFtpaDecisionLetterPersonalisation),
+                newArrayList(
+                    appellantInternalUpdateFtpaDecisionLetterPersonalisation,
+                    appellantInternalUpdateFtpaDecisionRepresentedLetterPersonalisation
+                ),
                 notificationSender,
                 notificationIdAppender
             ) {
