@@ -12,6 +12,8 @@ import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
@@ -123,12 +125,24 @@ class AppellantInternalUpdateFtpaDecisionRepresentedLetterPersonalisationTest {
         assertThat(personalisation.getRecipientsList(asylumCase)).isEmpty();
     }
 
-    @Test
-    void should_return_no_recipients_when_detained() {
+    @ParameterizedTest
+    @ValueSource(strings = {"immigrationRemovalCentre", "prison"})
+    void should_return_no_recipients_when_detained_in_irc_or_prison(String detentionFacility) {
         representedSetup(YesOrNo.YES);
         when(asylumCase.read(AsylumCaseDefinition.APPELLANT_IN_DETENTION, YesOrNo.class)).thenReturn(Optional.of(YesOrNo.YES));
+        when(asylumCase.read(AsylumCaseDefinition.DETENTION_FACILITY, String.class)).thenReturn(Optional.of(detentionFacility));
 
         assertThat(personalisation.getRecipientsList(asylumCase)).isEmpty();
+    }
+
+    @Test
+    void should_return_appellant_address_when_detained_in_other_facility() {
+        representedSetup(YesOrNo.YES);
+        when(asylumCase.read(AsylumCaseDefinition.APPELLANT_IN_DETENTION, YesOrNo.class)).thenReturn(Optional.of(YesOrNo.YES));
+        when(asylumCase.read(AsylumCaseDefinition.DETENTION_FACILITY, String.class)).thenReturn(Optional.of("other"));
+
+        assertThat(personalisation.getRecipientsList(asylumCase))
+            .containsExactly("someAppellantGivenNamessomeAppellantFamil_50_Buildingname_Streetname_Townname_XX12YY");
     }
 
     @Test

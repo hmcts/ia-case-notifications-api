@@ -2,6 +2,7 @@ package uk.gov.hmcts.reform.iacasenotificationsapi.domain.personalisation.appell
 
 import static java.util.Collections.emptySet;
 import static java.util.Objects.requireNonNull;
+import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.DetentionFacility.OTHER;
 import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.AsylumCaseDefinition.APPEAL_REFERENCE_NUMBER;
 import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.AsylumCaseDefinition.APPELLANT_FAMILY_NAME;
 import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.AsylumCaseDefinition.APPELLANT_GIVEN_NAMES;
@@ -10,7 +11,9 @@ import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.AsylumC
 import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.utils.AsylumCaseUtils.buildAddressForAppellantIccLetter;
 import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.utils.AsylumCaseUtils.getAppellantAddressInCountryOrOoc;
 import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.utils.AsylumCaseUtils.hasBeenSubmittedAsLegalRepresentedInternalCase;
-import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.utils.AsylumCaseUtils.internalNonDetainedWithAddressAvailable;
+import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.utils.AsylumCaseUtils.hasAppellantAddressInCountryOrOutOfCountry;
+import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.utils.AsylumCaseUtils.isAppellantInDetention;
+import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.utils.AsylumCaseUtils.isDetainedInFacilityType;
 
 import com.google.common.collect.ImmutableMap;
 import java.util.Map;
@@ -45,8 +48,13 @@ public class AppellantInternalUpdateFtpaDecisionRepresentedLetterPersonalisation
 
     @Override
     public Set<String> getRecipientsList(AsylumCase asylumCase) {
+        // IRC/prison appellants are notified through the detention engagement team email instead
+        boolean notDetainedOrDetainedInOther = !isAppellantInDetention(asylumCase)
+            || isDetainedInFacilityType(asylumCase, OTHER);
+
         return hasBeenSubmittedAsLegalRepresentedInternalCase(asylumCase)
-            && internalNonDetainedWithAddressAvailable(asylumCase)
+            && notDetainedOrDetainedInOther
+            && hasAppellantAddressInCountryOrOutOfCountry(asylumCase)
             ? getAppellantAddressInCountryOrOoc(asylumCase)
             : emptySet();
     }
