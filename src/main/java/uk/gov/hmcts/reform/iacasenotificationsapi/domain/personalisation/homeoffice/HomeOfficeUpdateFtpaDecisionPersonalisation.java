@@ -25,8 +25,8 @@ public class HomeOfficeUpdateFtpaDecisionPersonalisation implements EmailNotific
     private final String iaExUiFrontendUrl;
     private final CustomerServicesProvider customerServicesProvider;
     private final EmailAddressFinder emailAddressFinder;
-    @Value("${govnotify.emailPrefix.nonDetained}") private String appellantNonDetainedPrefix;
-    @Value("${govnotify.emailPrefix.detained}") private String appellantDetainedPrefix;
+    @Value("${govnotify.emailPrefix.nonDetained}") private String nonDetainedPrefix;
+    @Value("${govnotify.emailPrefix.detained}") private String detainedPrefix;
 
     public HomeOfficeUpdateFtpaDecisionPersonalisation(
         @Value("${govnotify.template.updateFtpaDecision.homeOffice.email}") String homeOfficeUpdateFtpaDecisionTemplateId,
@@ -62,7 +62,7 @@ public class HomeOfficeUpdateFtpaDecisionPersonalisation implements EmailNotific
         return ImmutableMap
             .<String, String>builder()
             .putAll(customerServicesProvider.getCustomerServicesPersonalisation(asylumCase))
-            .put("subjectPrefix", AsylumCaseUtils.isAppellantInDetention(asylumCase) ? appellantDetainedPrefix : appellantNonDetainedPrefix)
+            .put("subjectPrefix", AsylumCaseUtils.isAppellantInDetention(asylumCase) ? detainedPrefix : nonDetainedPrefix)
             .put("appealReferenceNumber", asylumCase.read(APPEAL_REFERENCE_NUMBER, String.class).orElse(""))
             .put("respondentReferenceNumber", asylumCase.read(HOME_OFFICE_REFERENCE_NUMBER, String.class).orElse(""))
             .put("appellantGivenNames", asylumCase.read(APPELLANT_GIVEN_NAMES, String.class).orElse(""))

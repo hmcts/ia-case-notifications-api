@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.when;
 import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.AsylumCaseDefinition.*;
+import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.personalisation.utils.SubjectPrefixesInitializer.initializePrefixesDetained;
 
 import com.google.common.collect.ImmutableMap;
 import java.util.Map;
@@ -15,6 +16,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.AsylumCase;
+import uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.ccd.field.YesOrNo;
 import uk.gov.hmcts.reform.iacasenotificationsapi.infrastructure.CustomerServicesProvider;
 import uk.gov.hmcts.reform.iacasenotificationsapi.infrastructure.EmailAddressFinder;
 
@@ -48,6 +50,7 @@ class HomeOfficeUpdateFtpaDecisionPersonalisationTest {
     void setUp() {
         personalisation = new HomeOfficeUpdateFtpaDecisionPersonalisation(
             templateId, iaExUiFrontendUrl, customerServicesProvider, emailAddressFinder);
+        initializePrefixesDetained(personalisation);
     }
 
     @Test
@@ -69,7 +72,7 @@ class HomeOfficeUpdateFtpaDecisionPersonalisationTest {
 
     @Test
     void should_return_personalisation_when_all_information_given() {
-        when(asylumCase.read(APPELLANT_IN_DETENTION, String.class)).thenReturn(Optional.of(subjectPrefix));
+        when(asylumCase.read(APPELLANT_IN_DETENTION, YesOrNo.class)).thenReturn(Optional.of(YesOrNo.NO));
         when(asylumCase.read(APPEAL_REFERENCE_NUMBER, String.class)).thenReturn(Optional.of(appealReferenceNumber));
         when(asylumCase.read(HOME_OFFICE_REFERENCE_NUMBER, String.class)).thenReturn(Optional.of(homeOfficeReferenceNumber));
         when(asylumCase.read(APPELLANT_GIVEN_NAMES, String.class)).thenReturn(Optional.of(appellantGivenNames));
@@ -86,12 +89,21 @@ class HomeOfficeUpdateFtpaDecisionPersonalisationTest {
             .containsEntry("appellantGivenNames", appellantGivenNames)
             .containsEntry("appellantFamilyName", appellantFamilyName)
             .containsEntry("linkToService", iaExUiFrontendUrl)
-            .hasSize(7);
+            .hasSize(8);
+    }
+
+    @Test
+    void should_return_detained_subject_prefix_when_appellant_in_detention() {
+        when(asylumCase.read(APPELLANT_IN_DETENTION, YesOrNo.class)).thenReturn(Optional.of(YesOrNo.YES));
+        when(customerServicesProvider.getCustomerServicesPersonalisation(asylumCase)).thenReturn(customerServices);
+
+        assertThat(personalisation.getPersonalisation(asylumCase))
+            .containsEntry("subjectPrefix", "Detained Appeal – Immigration and Asylum appeal");
     }
 
     @Test
     void should_return_empty_values_when_information_missing() {
-        when(asylumCase.read(APPELLANT_IN_DETENTION, String.class)).thenReturn(Optional.empty());
+        when(asylumCase.read(APPELLANT_IN_DETENTION, YesOrNo.class)).thenReturn(Optional.empty());
         when(asylumCase.read(APPEAL_REFERENCE_NUMBER, String.class)).thenReturn(Optional.empty());
         when(asylumCase.read(HOME_OFFICE_REFERENCE_NUMBER, String.class)).thenReturn(Optional.empty());
         when(asylumCase.read(APPELLANT_GIVEN_NAMES, String.class)).thenReturn(Optional.empty());
@@ -101,7 +113,7 @@ class HomeOfficeUpdateFtpaDecisionPersonalisationTest {
         Map<String, String> result = personalisation.getPersonalisation(asylumCase);
 
         assertThat(result)
-
+            .containsEntry("subjectPrefix", subjectPrefix)
             .containsEntry("appealReferenceNumber", "")
             .containsEntry("respondentReferenceNumber", "")
             .containsEntry("appellantGivenNames", "")
