@@ -16,6 +16,7 @@ import uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.AsylumCase;
 import uk.gov.hmcts.reform.iacasenotificationsapi.domain.personalisation.EmailNotificationPersonalisation;
 import uk.gov.hmcts.reform.iacasenotificationsapi.infrastructure.CustomerServicesProvider;
 import uk.gov.hmcts.reform.iacasenotificationsapi.infrastructure.EmailAddressFinder;
+import uk.gov.hmcts.reform.iacasenotificationsapi.domain.utils.AsylumCaseUtils;
 
 @Service
 public class HomeOfficeUpdateFtpaDecisionPersonalisation implements EmailNotificationPersonalisation {
@@ -24,6 +25,8 @@ public class HomeOfficeUpdateFtpaDecisionPersonalisation implements EmailNotific
     private final String iaExUiFrontendUrl;
     private final CustomerServicesProvider customerServicesProvider;
     private final EmailAddressFinder emailAddressFinder;
+    @Value("${govnotify.emailPrefix.nonDetained}") private String appellantNonDetainedPrefix;
+    @Value("${govnotify.emailPrefix.detained}") private String appellantDetainedPrefix;
 
     public HomeOfficeUpdateFtpaDecisionPersonalisation(
         @Value("${govnotify.template.updateFtpaDecision.homeOffice.email}") String homeOfficeUpdateFtpaDecisionTemplateId,
@@ -59,6 +62,7 @@ public class HomeOfficeUpdateFtpaDecisionPersonalisation implements EmailNotific
         return ImmutableMap
             .<String, String>builder()
             .putAll(customerServicesProvider.getCustomerServicesPersonalisation(asylumCase))
+            .put("subjectPrefix", AsylumCaseUtils.isAppellantInDetention(asylumCase) ? appellantDetainedPrefix : appellantNonDetainedPrefix)
             .put("appealReferenceNumber", asylumCase.read(APPEAL_REFERENCE_NUMBER, String.class).orElse(""))
             .put("respondentReferenceNumber", asylumCase.read(HOME_OFFICE_REFERENCE_NUMBER, String.class).orElse(""))
             .put("appellantGivenNames", asylumCase.read(APPELLANT_GIVEN_NAMES, String.class).orElse(""))

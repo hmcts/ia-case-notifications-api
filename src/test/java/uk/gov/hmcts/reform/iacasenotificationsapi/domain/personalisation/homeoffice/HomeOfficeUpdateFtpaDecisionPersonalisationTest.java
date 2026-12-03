@@ -4,10 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.when;
-import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.AsylumCaseDefinition.APPEAL_REFERENCE_NUMBER;
-import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.AsylumCaseDefinition.APPELLANT_FAMILY_NAME;
-import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.AsylumCaseDefinition.APPELLANT_GIVEN_NAMES;
-import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.AsylumCaseDefinition.HOME_OFFICE_REFERENCE_NUMBER;
+import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.AsylumCaseDefinition.*;
 
 import com.google.common.collect.ImmutableMap;
 import java.util.Map;
@@ -24,6 +21,7 @@ import uk.gov.hmcts.reform.iacasenotificationsapi.infrastructure.EmailAddressFin
 @ExtendWith(MockitoExtension.class)
 class HomeOfficeUpdateFtpaDecisionPersonalisationTest {
 
+    private final String subjectPrefix = "Immigration and Asylum appeal";
     private final Long caseId = 12345L;
     private final String templateId = "someTemplateId";
     private final String iaExUiFrontendUrl = "http://localhost";
@@ -71,6 +69,7 @@ class HomeOfficeUpdateFtpaDecisionPersonalisationTest {
 
     @Test
     void should_return_personalisation_when_all_information_given() {
+        when(asylumCase.read(APPELLANT_IN_DETENTION, String.class)).thenReturn(Optional.of(subjectPrefix));
         when(asylumCase.read(APPEAL_REFERENCE_NUMBER, String.class)).thenReturn(Optional.of(appealReferenceNumber));
         when(asylumCase.read(HOME_OFFICE_REFERENCE_NUMBER, String.class)).thenReturn(Optional.of(homeOfficeReferenceNumber));
         when(asylumCase.read(APPELLANT_GIVEN_NAMES, String.class)).thenReturn(Optional.of(appellantGivenNames));
@@ -81,6 +80,7 @@ class HomeOfficeUpdateFtpaDecisionPersonalisationTest {
 
         assertThat(result)
             .containsAllEntriesOf(customerServices)
+            .containsEntry("subjectPrefix", subjectPrefix)
             .containsEntry("appealReferenceNumber", appealReferenceNumber)
             .containsEntry("respondentReferenceNumber", homeOfficeReferenceNumber)
             .containsEntry("appellantGivenNames", appellantGivenNames)
@@ -91,6 +91,7 @@ class HomeOfficeUpdateFtpaDecisionPersonalisationTest {
 
     @Test
     void should_return_empty_values_when_information_missing() {
+        when(asylumCase.read(APPELLANT_IN_DETENTION, String.class)).thenReturn(Optional.empty());
         when(asylumCase.read(APPEAL_REFERENCE_NUMBER, String.class)).thenReturn(Optional.empty());
         when(asylumCase.read(HOME_OFFICE_REFERENCE_NUMBER, String.class)).thenReturn(Optional.empty());
         when(asylumCase.read(APPELLANT_GIVEN_NAMES, String.class)).thenReturn(Optional.empty());
@@ -100,6 +101,7 @@ class HomeOfficeUpdateFtpaDecisionPersonalisationTest {
         Map<String, String> result = personalisation.getPersonalisation(asylumCase);
 
         assertThat(result)
+
             .containsEntry("appealReferenceNumber", "")
             .containsEntry("respondentReferenceNumber", "")
             .containsEntry("appellantGivenNames", "")
