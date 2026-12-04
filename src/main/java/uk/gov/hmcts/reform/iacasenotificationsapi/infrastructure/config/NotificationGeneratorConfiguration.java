@@ -6,10 +6,8 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.DocumentTag;
 import uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.Message;
-import uk.gov.hmcts.reform.iacasenotificationsapi.domain.personalisation.appellant.email.AppellantUpdateFtpaDecision24WeeksLrContentPersonalisationEmail;
 import uk.gov.hmcts.reform.iacasenotificationsapi.domain.personalisation.appellant.email.AppellantUpdateFtpaDecisionPersonalisationEmail;
 import uk.gov.hmcts.reform.iacasenotificationsapi.domain.personalisation.appellant.letter.AppellantInternalUpdateFtpaDecisionLetterPersonalisation;
-import uk.gov.hmcts.reform.iacasenotificationsapi.domain.personalisation.appellant.letter.AppellantInternalUpdateFtpaDecisionRepresentedLetterPersonalisation;
 import uk.gov.hmcts.reform.iacasenotificationsapi.domain.personalisation.appellant.sms.AppellantUpdateFtpaDecisionPersonalisationSms;
 import uk.gov.hmcts.reform.iacasenotificationsapi.domain.personalisation.homeoffice.HomeOfficeUpdateFtpaDecisionPersonalisation;
 import uk.gov.hmcts.reform.iacasenotificationsapi.domain.personalisation.legalrepresentative.LegalRepresentativeUpdateFtpaDecisionPersonalisation;
@@ -6623,21 +6621,6 @@ public class NotificationGeneratorConfiguration {
         );
     }
 
-    @Bean("updateFtpaDecision24WeeksAppellantNotificationGenerator")
-    public List<NotificationGenerator> updateFtpaDecision24WeeksAppellantNotificationGenerator(
-        AppellantUpdateFtpaDecision24WeeksLrContentPersonalisationEmail appellantUpdateFtpaDecision24WeeksLrContentPersonalisationEmail,
-        GovNotifyNotificationSender notificationSender,
-        NotificationIdAppender notificationIdAppender
-    ) {
-        return List.of(
-            new EmailNotificationGenerator(
-                newArrayList(appellantUpdateFtpaDecision24WeeksLrContentPersonalisationEmail),
-                notificationSender,
-                notificationIdAppender
-            )
-        );
-    }
-
     @Bean("internalUpdateFtpaDecisionDetainedIrcPrisonNotificationGenerator")
     public List<NotificationGenerator> internalUpdateFtpaDecisionDetainedIrcPrisonNotificationGenerator(
         DetentionEngagementTeamUpdateFtpaDecisionIrcPrisonPersonalisation detentionEngagementTeamUpdateFtpaDecisionIrcPrisonPersonalisation,
@@ -6671,16 +6654,12 @@ public class NotificationGeneratorConfiguration {
     @Bean("internalUpdateFtpaDecisionLetterNotificationGenerator")
     public List<NotificationGenerator> internalUpdateFtpaDecisionLetterNotificationGenerator(
         AppellantInternalUpdateFtpaDecisionLetterPersonalisation appellantInternalUpdateFtpaDecisionLetterPersonalisation,
-        AppellantInternalUpdateFtpaDecisionRepresentedLetterPersonalisation appellantInternalUpdateFtpaDecisionRepresentedLetterPersonalisation,
         GovNotifyNotificationSender notificationSender,
         NotificationIdAppender notificationIdAppender
     ) {
         return List.of(
             new LetterNotificationGenerator(
-                newArrayList(
-                    appellantInternalUpdateFtpaDecisionLetterPersonalisation,
-                    appellantInternalUpdateFtpaDecisionRepresentedLetterPersonalisation
-                ),
+                newArrayList(appellantInternalUpdateFtpaDecisionLetterPersonalisation),
                 notificationSender,
                 notificationIdAppender
             ) {

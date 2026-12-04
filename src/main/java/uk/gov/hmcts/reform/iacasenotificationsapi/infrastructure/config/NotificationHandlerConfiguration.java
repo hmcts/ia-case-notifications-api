@@ -7087,27 +7087,6 @@ public class NotificationHandlerConfiguration {
         );
     }
 
-    // AC4: appellant copy on a non-internal LR 24-week case, on top of AC2
-    @Bean
-    public PreSubmitCallbackHandler<AsylumCase> updateFtpaDecision24WeeksAppellantNotificationHandler(
-        @Qualifier("updateFtpaDecision24WeeksAppellantNotificationGenerator")
-        List<NotificationGenerator> notificationGenerators) {
-
-        return new NotificationHandler(
-            (callbackStage, callback) -> {
-                AsylumCase asylumCase = callback.getCaseDetails().getCaseData();
-
-                return callbackStage == PreSubmitCallbackStage.ABOUT_TO_SUBMIT
-                    && callback.getEvent() == Event.UPDATE_FTPA_DECISION
-                    && !isInternalCase(asylumCase)
-                    && isRepJourney(asylumCase)
-                    && hasStf24WeeksStatus(asylumCase);
-            },
-            notificationGenerators,
-            getErrorHandler()
-        );
-    }
-
     @Bean
     public PreSubmitCallbackHandler<AsylumCase> internalUpdateFtpaDecisionDetainedIrcPrisonNotificationHandler(
         @Qualifier("internalUpdateFtpaDecisionDetainedIrcPrisonNotificationGenerator")
@@ -7120,6 +7099,7 @@ public class NotificationHandlerConfiguration {
                 return callbackStage == PreSubmitCallbackStage.ABOUT_TO_SUBMIT
                     && callback.getEvent() == Event.UPDATE_FTPA_DECISION
                     && isInternalCase(asylumCase)
+                    && hasBeenSubmittedByAppellantInternalCase(asylumCase)
                     && isDetainedInOneOfFacilityTypes(asylumCase, IRC, PRISON);
             },
             notificationGenerators,
