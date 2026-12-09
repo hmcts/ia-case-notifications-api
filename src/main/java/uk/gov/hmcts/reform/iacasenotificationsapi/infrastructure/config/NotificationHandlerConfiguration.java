@@ -5,6 +5,7 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import uk.gov.hmcts.reform.iacasenotificationsapi.domain.RequiredFieldMissingException;
+import uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.AppealReviewOutcome;
 import uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.AppealType;
 import uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.ApplicantType;
 import uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.ApplicationDecision;
@@ -205,6 +206,7 @@ import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.utils.AsylumCase
 import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.utils.AsylumCaseUtils.remissionDecisionGranted;
 import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.utils.AsylumCaseUtils.remissionDecisionPartiallyGranted;
 import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.utils.AsylumCaseUtils.remissionDecisionPartiallyGrantedOrRefused;
+import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.utils.AsylumCaseUtils.wasPreviouslyStf24WeeksStatus;
 import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.utils.Stf24WeeksUtil.STF_24_WEEKS_HEARING_REQ_APPELLANT_EMAIL_GENERATOR;
 import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.utils.Stf24WeeksUtil.STF_24_WEEKS_HEARING_REQ_APPELLANT_LETTER_GENERATOR;
 import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.utils.Stf24WeeksUtil.STF_24_WEEKS_HEARING_REQ_HO_EMAIL_GENERATOR;
@@ -214,7 +216,6 @@ import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.utils.Stf24Weeks
 import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.utils.Stf24WeeksUtil.STF_24_WEEKS_UPLOAD_ADDITIONAL_EVIDENCE_LR_LETTER_GENERATOR;
 import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.utils.Stf24WeeksUtil.canRunEventForInternalCase;
 import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.utils.Stf24WeeksUtil.canRunEventForNonInternalCase;
-import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.utils.Stf24WeeksUtil.is24WeeksCaseEvent;
 
 @Slf4j
 @Configuration
@@ -1931,7 +1932,8 @@ public class NotificationHandlerConfiguration {
                 return callbackStage == PreSubmitCallbackStage.ABOUT_TO_SUBMIT
                     && callback.getEvent() == Event.REQUEST_RESPONSE_REVIEW
                     && isRepJourney(asylumCase)
-                    && !isInternalCase(asylumCase);
+                    && !isInternalCase(asylumCase)
+                    && !isAppealReviewOutcomeWithdrawn(asylumCase);
             },
             notificationGenerators
         );
@@ -1942,12 +1944,22 @@ public class NotificationHandlerConfiguration {
         @Qualifier("requestResponseReviewAipNotificationGenerator") List<NotificationGenerator> notificationGenerators) {
 
         return new NotificationHandler(
-            (callbackStage, callback) ->
-                callbackStage == PreSubmitCallbackStage.ABOUT_TO_SUBMIT
+            (callbackStage, callback) -> {
+                AsylumCase asylumCase = callback.getCaseDetails().getCaseData();
+
+                return callbackStage == PreSubmitCallbackStage.ABOUT_TO_SUBMIT
                     && callback.getEvent() == Event.REQUEST_RESPONSE_REVIEW
-                    && isAipJourney(callback.getCaseDetails().getCaseData()),
+                    && isAipJourney(asylumCase)
+                    && !isAppealReviewOutcomeWithdrawn(asylumCase);
+            },
             notificationGenerators
         );
+    }
+
+    private boolean isAppealReviewOutcomeWithdrawn(AsylumCase asylumCase) {
+        return  asylumCase.read(AsylumCaseDefinition.APPEAL_REVIEW_OUTCOME, AppealReviewOutcome.class)
+                .map(appealReviewOutcome -> appealReviewOutcome == AppealReviewOutcome.DECISION_WITHDRAWN)
+                .orElse(false);
     }
 
     @Bean
@@ -2090,8 +2102,7 @@ public class NotificationHandlerConfiguration {
             (callbackStage, callback) ->
                 callbackStage == PreSubmitCallbackStage.ABOUT_TO_SUBMIT
                     && callback.getEvent() == Event.REVIEW_HEARING_REQUIREMENTS
-                    && !isAcceleratedDetainedAppeal(callback.getCaseDetails().getCaseData())
-                    && !is24WeeksCaseEvent(callback.getCaseDetails().getCaseData(), callback.getEvent(), REVIEW_HEARING_REQUIREMENTS),
+                    && !isAcceleratedDetainedAppeal(callback.getCaseDetails().getCaseData()),
             notificationGenerator
         );
     }
@@ -8614,6 +8625,30 @@ public class NotificationHandlerConfiguration {
             (callbackStage, callback) -> callbackStage == PreSubmitCallbackStage.ABOUT_TO_SUBMIT
                 && callback.getEvent() == REVOKE_CITIZEN_ACCESS,
             notificationGenerators
+        );
+    }
+
+    @Bean
+    public PreSubmitCallbackHandler<AsylumCase> confirmHomeOfficeReviewMaintainedAipNotificationHandler(
+        @Qualifier("confirmHomeOfficeReviewMaintainedAipNotificationGenerator") List<NotificationGenerator> notificationGenerators) {
+
+        return new NotificationHandler(
+            (callbackStage, callback) -> {
+                AsylumCase asylumCase = callback.getCaseDetails().getCaseData();
+
+                boolean isAppealReviewOutcomeMaintained =
+                    asylumCase.read(AsylumCaseDefinition.APPEAL_REVIEW_OUTCOME, AppealReviewOutcome.class)
+                        .map(appealReviewOutcome -> appealReviewOutcome == AppealReviewOutcome.DECISION_MAINTAINED)
+                        .orElse(false);
+
+                return callbackStage == PreSubmitCallbackStage.ABOUT_TO_SUBMIT
+                    && callback.getEvent() == Event.CONFIRM_HO_REVIEW_MAINTAINED
+                    && isAipJourney(callback.getCaseDetails().getCaseData())
+                    && wasPreviouslyStf24WeeksStatus(callback.getCaseDetails().getCaseData())
+                    && isAppealReviewOutcomeMaintained;
+            },
+            notificationGenerators,
+            getErrorHandler()
         );
     }
 
