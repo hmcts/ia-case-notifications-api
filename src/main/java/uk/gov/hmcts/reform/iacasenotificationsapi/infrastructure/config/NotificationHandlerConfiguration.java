@@ -3697,6 +3697,7 @@ public class NotificationHandlerConfiguration {
                     && callback.getEvent() == Event.SUBMIT_APPEAL
                     && (isInternalCasePaymentPending(callback)
                     || (isAipJourney(callback.getCaseDetails().getCaseData())
+                    && isEaHuEuAppeal(callback.getCaseDetails().getCaseData())
                     && !hasAipAppealRemissionType(callback.getCaseDetails().getCaseData()))),
             notificationGenerators,
             getErrorHandler()
