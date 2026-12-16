@@ -255,3 +255,21 @@ java:
           alias: IA_REDIS_ENCRYPTION_KEY
         - name: ia-home-office-yarlswood-email
           alias: IA_HOME_OFFICE_YARLS_WOOD_EMAIL
+        - name: admin-hearing-centre-hatton-cross-email
+          alias: IA_ADMIN_HEARING_CENTRE_HATTON_CROSS_EMAIL
+        - name: admin-hearing-centre-yarlswood-email
+          alias: IA_ADMIN_HEARING_CENTRE_YARLSWOOD_EMAIL
+        - name: admin-hearing-centre-bradford-email
+          alias: IA_ADMIN_HEARING_CENTRE_BRADFORD_EMAIL
+        - name: admin-hearing-centre-glasgow-email
+          alias: IA_ADMIN_HEARING_CENTRE_GLASGOW_EMAIL
+        - name: admin-hearing-centre-taylor-house-email
+          alias: IA_ADMIN_HEARING_CENTRE_TAYLOR_HOUSE_EMAIL
+        - name: admin-hearing-centre-manchester-email
+          alias: IA_ADMIN_HEARING_CENTRE_MANCHESTER_EMAIL
+        - name: admin-hearing-centre-birmingham-email
+          alias: IA_ADMIN_HEARING_CENTRE_BIRMINGHAM_EMAIL
+        - name: admin-hearing-centre-newport-email
+          alias: IA_ADMIN_HEARING_CENTRE_NEWPORT_EMAIL
+        - name: admin-hearing-centre-virtual-region-email
+          alias: IA_ADMIN_HEARING_CENTRE_VIRTUAL_REGION_EMAIL
