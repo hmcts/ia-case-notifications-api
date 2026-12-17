@@ -8553,11 +8553,30 @@ public class NotificationHandlerConfiguration {
 
         return new NotificationHandler(
                 (callbackStage, callback) -> {
+                    AsylumCase asylumCase = callback.getCaseDetails().getCaseData();
                     return callbackStage == PreSubmitCallbackStage.ABOUT_TO_SUBMIT
-                            && callback.getEvent() == QUERY_MANAGEMENT_RAISE_QUERY;
+                            && callback.getEvent() == QUERY_MANAGEMENT_RAISE_QUERY
+                            && isRepJourney(asylumCase);
                 },
                 notificationGenerators,
                 getErrorHandler()
+        );
+    }
+
+    @Bean
+    public PreSubmitCallbackHandler<AsylumCase> appellantRaiseQueryEmailNotificationHandler(
+        @Qualifier("appellantRaiseQueryNotificationGenerator")
+        List<NotificationGenerator> notificationGenerators) {
+
+        return new NotificationHandler(
+            (callbackStage, callback) -> {
+                AsylumCase asylumCase = callback.getCaseDetails().getCaseData();
+                return callbackStage == PreSubmitCallbackStage.ABOUT_TO_SUBMIT
+                    && callback.getEvent() == QUERY_MANAGEMENT_RAISE_QUERY
+                    && isAipJourney(asylumCase);
+            },
+            notificationGenerators,
+            getErrorHandler()
         );
     }
 
@@ -8568,11 +8587,30 @@ public class NotificationHandlerConfiguration {
 
         return new NotificationHandler(
                 (callbackStage, callback) -> {
+                    AsylumCase asylumCase = callback.getCaseDetails().getCaseData();
                     return callbackStage == PreSubmitCallbackStage.ABOUT_TO_SUBMIT
-                            && callback.getEvent() == QUERY_MANAGEMENT_RESPOND_QUERY;
+                            && callback.getEvent() == QUERY_MANAGEMENT_RESPOND_QUERY
+                            && isRepJourney(asylumCase);
                 },
                 notificationGenerators,
                 getErrorHandler()
+        );
+    }
+
+    @Bean
+    public PreSubmitCallbackHandler<AsylumCase> appellantRespondQueryEmailNotificationHandler(
+        @Qualifier("appellantRespondQueryNotificationGenerator")
+        List<NotificationGenerator> notificationGenerators) {
+
+        return new NotificationHandler(
+            (callbackStage, callback) -> {
+                AsylumCase asylumCase = callback.getCaseDetails().getCaseData();
+                return callbackStage == PreSubmitCallbackStage.ABOUT_TO_SUBMIT
+                    && callback.getEvent() == QUERY_MANAGEMENT_RESPOND_QUERY
+                    && isAipJourney(asylumCase);
+            },
+            notificationGenerators,
+            getErrorHandler()
         );
     }
 
