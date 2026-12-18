@@ -879,6 +879,9 @@ govnotify:
         email: 153cab2a-0533-424f-bcaf-41b916d06321
       adminOfficer:
         email: 6c007d84-488d-498a-9d53-85ba5e008d31
+      appellant:
+        email: 60776ff5-0f55-41f6-a3ba-f3a7641b9a54
+        sms: 785e1643-5764-4d32-aa00-a706bb52a39b
       detentionEngagementTeam:
         production:
           email: f97b30d5-c41c-4b85-a18c-8d4efa1a0f3e
