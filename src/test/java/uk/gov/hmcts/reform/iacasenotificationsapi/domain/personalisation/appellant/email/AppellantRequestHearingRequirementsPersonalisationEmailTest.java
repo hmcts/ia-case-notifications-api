@@ -13,8 +13,6 @@ import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.AsylumC
 import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.AsylumCaseDefinition.IS_ACCELERATED_DETAINED_APPEAL;
 import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.personalisation.utils.SubjectPrefixesInitializer.initializePrefixes;
 
-import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
 import java.util.Collections;
 import java.util.Map;
 import java.util.Optional;
@@ -45,10 +43,9 @@ public class AppellantRequestHearingRequirementsPersonalisationEmailTest {
     private final String homeOfficeRefeNumber = "homeOfficeRefeNumber";
     private final String appellantGivenNames = "someAppellantGivenNames";
     private final String appellantFamilyName = "someAppellantFamilyName";
+    private final String customerServicesTelephone = "555 555 555";
+    private final String customerServicesEmail = "customer.services@example.com";
     private final String iaAipFrontendUrl = "http://localhost";
-    private final String directionDueDate = "2021-09-22";
-    private final String expectedDueDate = LocalDate.parse(directionDueDate)
-        .format(DateTimeFormatter.ofPattern("d MMM yyyy"));
     @Mock
     AsylumCase asylumCase;
     @Mock
@@ -65,6 +62,7 @@ public class AppellantRequestHearingRequirementsPersonalisationEmailTest {
     @BeforeEach
     void setup() {
 
+        String directionDueDate = "2021-09-22";
         when((direction.getDateDue())).thenReturn(directionDueDate);
         when(directionFinder.findFirst(asylumCase, DirectionTag.LEGAL_REPRESENTATIVE_HEARING_REQUIREMENTS))
             .thenReturn(Optional.of(direction));
@@ -130,7 +128,7 @@ public class AppellantRequestHearingRequirementsPersonalisationEmailTest {
             .containsEntry("homeOfficeReferenceNumber", homeOfficeRefeNumber)
             .containsEntry("appellantGivenNames", appellantGivenNames)
             .containsEntry("appellantFamilyName", appellantFamilyName)
-            .containsEntry("dueDate", expectedDueDate)
+            .containsEntry("dueDate", "22 Sep 2021")
             .containsEntry("Hyperlink to service", iaAipFrontendUrl);
         assertEquals(isAda.equals(YesOrNo.YES)
             ? "Accelerated detained appeal"
@@ -156,7 +154,7 @@ public class AppellantRequestHearingRequirementsPersonalisationEmailTest {
             .containsEntry("homeOfficeReferenceNumber", "")
             .containsEntry("appellantGivenNames", "")
             .containsEntry("appellantFamilyName", "")
-            .containsEntry("dueDate", expectedDueDate)
+            .containsEntry("dueDate", "22 Sep 2021")
             .containsEntry("Hyperlink to service", iaAipFrontendUrl);
         assertEquals(isAda.equals(YesOrNo.YES)
             ? "Accelerated detained appeal"
