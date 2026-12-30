@@ -807,12 +807,12 @@ public class AsylumCaseUtils {
         }
 
         if (message.getParentId() != null) {
-            return message.getIsHmctsStaff().equals(YES);
+            return Optional.ofNullable(message.getIsHmctsStaff()).orElse(NO).equals(YES);
         } else {
             return queries.stream().map(IdValue::getValue)
                 .filter(query -> query.getId().equals(message.getId()))
                 .findFirst()
-                .map(caseMessage -> caseMessage.getIsHmctsStaff().equals(YES))
+                .map(caseMessage -> Optional.ofNullable(caseMessage.getIsHmctsStaff()).orElse(NO).equals(YES))
                 .orElse(false);
         }
     }
