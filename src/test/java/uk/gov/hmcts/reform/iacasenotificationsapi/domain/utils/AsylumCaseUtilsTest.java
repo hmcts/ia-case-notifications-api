@@ -1,23 +1,5 @@
 package uk.gov.hmcts.reform.iacasenotificationsapi.domain.utils;
 
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.when;
-
-import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.AsylumCaseDefinition.*;
-import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.ccd.field.YesOrNo.NO;
-import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.ccd.field.YesOrNo.YES;
-import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.utils.AsylumCaseUtils.*;
-
-import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.Optional;
 import org.apache.commons.lang3.tuple.ImmutablePair;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -30,15 +12,112 @@ import org.mockito.MockedStatic;
 import org.mockito.Mockito;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
-
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
-import uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.*;
+import uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.AppealType;
+import uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.ApplyForCosts;
+import uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.AsylumCase;
+import uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.AsylumCaseDefinition;
+import uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.ContactPreference;
+import uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.DetentionFacility;
+import uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.DocumentTag;
+import uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.DocumentWithMetadata;
+import uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.DynamicList;
+import uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.FtpaDecisionOutcomeType;
+import uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.HearingCentre;
+import uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.JourneyType;
+import uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.PinInPostDetails;
+import uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.RemissionDecision;
+import uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.Value;
 import uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.ccd.CaseDetails;
 import uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.ccd.field.Document;
 import uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.ccd.field.IdValue;
 import uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.ccd.field.YesOrNo;
 import uk.gov.hmcts.reform.iacasenotificationsapi.infrastructure.AccessCodeGenerator;
+import uk.gov.hmcts.reform.iacasenotificationsapi.infrastructure.controllers.querymanagement.CaseMessage;
+import uk.gov.hmcts.reform.iacasenotificationsapi.infrastructure.controllers.querymanagement.CaseQueriesCollection;
+
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.when;
+import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.AsylumCaseDefinition.ADDENDUM_EVIDENCE_DOCUMENTS;
+import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.AsylumCaseDefinition.APPEAL_TYPE;
+import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.AsylumCaseDefinition.APPELLANTS_REPRESENTATION;
+import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.AsylumCaseDefinition.APPELLANT_HAS_FIXED_ADDRESS;
+import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.AsylumCaseDefinition.APPELLANT_HAS_FIXED_ADDRESS_ADMIN_J;
+import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.AsylumCaseDefinition.APPELLANT_IN_DETENTION;
+import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.AsylumCaseDefinition.APPLIES_FOR_COSTS;
+import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.AsylumCaseDefinition.CMR_HEARING_CHANNEL;
+import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.AsylumCaseDefinition.CONTACT_PREFERENCE;
+import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.AsylumCaseDefinition.DETENTION_FACILITY;
+import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.AsylumCaseDefinition.EMAIL;
+import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.AsylumCaseDefinition.FTPA_RESPONDENT_DECISION_OUTCOME_TYPE;
+import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.AsylumCaseDefinition.FTPA_RESPONDENT_RJ_DECISION_OUTCOME_TYPE;
+import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.AsylumCaseDefinition.HEARING_CHANNEL;
+import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.AsylumCaseDefinition.IS_ACCELERATED_DETAINED_APPEAL;
+import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.AsylumCaseDefinition.IS_ADMIN;
+import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.AsylumCaseDefinition.IS_ARIA_MIGRATED;
+import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.AsylumCaseDefinition.IS_REMOVAL_OF_24W_APPLICATION_REFUSED;
+import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.AsylumCaseDefinition.JOURNEY_TYPE;
+import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.AsylumCaseDefinition.LEGAL_REP_REFERENCE_EJP;
+import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.AsylumCaseDefinition.LIST_CASE_HEARING_CENTRE;
+import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.AsylumCaseDefinition.MOBILE_NUMBER;
+import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.AsylumCaseDefinition.QM_LEGAL_REPRESENTATIVE_QUERIES;
+import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.AsylumCaseDefinition.REMISSION_DECISION;
+import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.AsylumCaseDefinition.RESPOND_TO_COSTS_LIST;
+import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.AsylumCaseDefinition.SUBMISSION_OUT_OF_TIME;
+import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.ccd.field.YesOrNo.NO;
+import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.ccd.field.YesOrNo.YES;
+import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.utils.AsylumCaseUtils.calculateFeeDifference;
+import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.utils.AsylumCaseUtils.generateAppellantPinIfNotPresent;
+import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.utils.AsylumCaseUtils.generateJoinAppealPinIfNotPresentOrUsed;
+import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.utils.AsylumCaseUtils.getAddendumEvidenceDocuments;
+import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.utils.AsylumCaseUtils.getApplicantAndRespondent;
+import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.utils.AsylumCaseUtils.getApplicationById;
+import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.utils.AsylumCaseUtils.getFtpaDecisionOutcomeType;
+import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.utils.AsylumCaseUtils.getLatestAddendumEvidenceDocument;
+import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.utils.AsylumCaseUtils.hasAppellantAddressInCountryOrOutOfCountry;
+import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.utils.AsylumCaseUtils.internalNonDetainedWithAddressAvailable;
+import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.utils.AsylumCaseUtils.isAcceleratedDetainedAppeal;
+import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.utils.AsylumCaseUtils.isAgeAssessmentAppeal;
+import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.utils.AsylumCaseUtils.isAipJourney;
+import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.utils.AsylumCaseUtils.isAppealListed;
+import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.utils.AsylumCaseUtils.isAppellantInDetention;
+import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.utils.AsylumCaseUtils.isApplicationRefused24w;
+import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.utils.AsylumCaseUtils.isAriaMigrated;
+import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.utils.AsylumCaseUtils.isCmrHearingChannel;
+import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.utils.AsylumCaseUtils.isCmrHearingInPerson;
+import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.utils.AsylumCaseUtils.isCmrHearingInPersonOrRemote;
+import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.utils.AsylumCaseUtils.isDetainedInFacilityType;
+import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.utils.AsylumCaseUtils.isDetainedInOneOfFacilityTypes;
+import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.utils.AsylumCaseUtils.isFeeExemptAppeal;
+import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.utils.AsylumCaseUtils.isHearingChannel;
+import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.utils.AsylumCaseUtils.isInternalCase;
+import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.utils.AsylumCaseUtils.isInternalNonDetainedCase;
+import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.utils.AsylumCaseUtils.isLatestQueryFromStaff;
+import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.utils.AsylumCaseUtils.isLatestQueryOutgoingComms;
+import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.utils.AsylumCaseUtils.isLegalRepEjp;
+import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.utils.AsylumCaseUtils.isLoggedUserIsHomeOffice;
+import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.utils.AsylumCaseUtils.isNotInternalOrIsInternalWithLegalRepresentation;
+import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.utils.AsylumCaseUtils.isRepJourney;
+import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.utils.AsylumCaseUtils.isReppedAppellantEmailPreferred;
+import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.utils.AsylumCaseUtils.isReppedAppellantSmsPreferred;
+import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.utils.AsylumCaseUtils.isSubmissionOutOfTime;
+import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.utils.AsylumCaseUtils.remissionDecisionGranted;
+import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.utils.AsylumCaseUtils.remissionDecisionPartiallyGranted;
+import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.utils.AsylumCaseUtils.remissionDecisionPartiallyGrantedOrRefused;
+import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.utils.AsylumCaseUtils.retrieveLatestApplyForCosts;
 
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
@@ -1150,4 +1229,234 @@ public class AsylumCaseUtilsTest {
         Mockito.when(asylumCaseBefore.read(AsylumCaseDefinition.HEARING_CHANNEL, DynamicList.class))
             .thenReturn(Optional.of(new DynamicList(new Value("video", "Video"), List.of(new Value("video", "Video")))));
     }
+
+    @Mock
+    private CaseQueriesCollection queriesCollection;
+
+    @Test
+    void shouldReturnFalseWhenNoQueriesCollection() {
+        when(asylumCase.read(
+            QM_LEGAL_REPRESENTATIVE_QUERIES,
+            CaseQueriesCollection.class
+        )).thenReturn(Optional.empty());
+
+        assertFalse(isLatestQueryFromStaff(asylumCase));
+    }
+
+    @Test
+    void shouldReturnFalseWhenQueriesAreEmpty() {
+        setQueries();
+
+        assertFalse(isLatestQueryFromStaff(asylumCase));
+    }
+
+    @Test
+    void shouldReturnFalseWhenQueryValueIsNull() {
+        setQueries(mockQuery(null));
+
+        assertFalse(isLatestQueryFromStaff(asylumCase));
+    }
+
+    @Test
+    void shouldReturnTrueWhenLatestQueryIsFromStaff() {
+        CaseMessage message = message("1", YES, null, OffsetDateTime.now());
+
+        setQueries(mockQuery(message));
+
+        assertTrue(isLatestQueryFromStaff(asylumCase));
+    }
+
+    @Test
+    void shouldReturnFalseWhenLatestQueryIsNotFromStaff() {
+        CaseMessage message = message("1", NO, null, OffsetDateTime.now());
+
+        setQueries(mockQuery(message));
+
+        assertFalse(isLatestQueryFromStaff(asylumCase));
+    }
+
+    @Test
+    void shouldReturnFalseWhenLatestQueryStaffValueIsNull() {
+        CaseMessage message = message("1", null, null, OffsetDateTime.now());
+
+        setQueries(mockQuery(message));
+
+        assertFalse(isLatestQueryFromStaff(asylumCase));
+    }
+
+    @Test
+    void shouldUseLatestQueryWhenMultipleQueriesExist() {
+        CaseMessage olderMessage =
+            message("1", YES, null, OffsetDateTime.now().minusDays(1));
+
+        CaseMessage latestMessage =
+            message("2", NO, null, OffsetDateTime.now());
+
+        setQueries(
+            mockQuery(olderMessage),
+            mockQuery(latestMessage)
+        );
+
+        assertFalse(isLatestQueryFromStaff(asylumCase));
+
+        setQueries(
+            mockQuery(latestMessage),
+            mockQuery(olderMessage)
+        );
+
+        assertFalse(isLatestQueryFromStaff(asylumCase));
+    }
+
+    @Test
+    void shouldTreatNullCreatedOnAsOldestQuery() {
+        CaseMessage messageWithNullDate =
+            message("1", YES, null, null);
+
+        CaseMessage messageWithDate =
+            message("2", NO, null, OffsetDateTime.now());
+
+        setQueries(
+            mockQuery(messageWithNullDate),
+            mockQuery(messageWithDate)
+        );
+
+        assertFalse(isLatestQueryFromStaff(asylumCase));
+    }
+
+    @Test
+    void shouldReturnTrueWhenOnlyQueryHasNullCreatedOn() {
+        CaseMessage message = message("1", YES, null, null);
+
+        setQueries(mockQuery(message));
+
+        assertTrue(isLatestQueryFromStaff(asylumCase));
+    }
+
+    // isLatestQueryOutgoingComms
+
+    @Test
+    void shouldReturnFalseForOutgoingCommsWhenNoQueriesExist() {
+        setQueries();
+
+        assertFalse(isLatestQueryOutgoingComms(asylumCase));
+    }
+
+    @Test
+    void shouldReturnFalseForOutgoingCommsWhenLatestQueryIsNotStaff() {
+        CaseMessage message = message("1", NO, null, OffsetDateTime.now());
+
+        setQueries(mockQuery(message));
+
+        assertFalse(isLatestQueryOutgoingComms(asylumCase));
+    }
+
+    @Test
+    void shouldReturnTrueForOutgoingCommsWhenLatestQueryIsStaffAndHasParentId() {
+        CaseMessage message =
+            message("2", YES, "1", OffsetDateTime.now());
+
+        setQueries(mockQuery(message));
+
+        assertTrue(isLatestQueryOutgoingComms(asylumCase));
+    }
+
+    @Test
+    void shouldReturnFalseForOutgoingCommsWhenLatestQueryHasParentIdAndIsNotStaff() {
+        CaseMessage message =
+            message("2", NO, "1", OffsetDateTime.now());
+
+        setQueries(mockQuery(message));
+
+        assertFalse(isLatestQueryOutgoingComms(asylumCase));
+    }
+
+    @Test
+    void shouldReturnTrueForOutgoingCommsWhenLatestRootQueryIsStaff() {
+        CaseMessage message =
+            message("1", YES, null, OffsetDateTime.now());
+
+        setQueries(mockQuery(message));
+
+        assertTrue(isLatestQueryOutgoingComms(asylumCase));
+    }
+
+    @Test
+    void shouldReturnFalseForOutgoingCommsWhenLatestRootQueryIsNotStaff() {
+        CaseMessage message =
+            message("1", NO, null, OffsetDateTime.now());
+
+        setQueries(mockQuery(message));
+
+        assertFalse(isLatestQueryOutgoingComms(asylumCase));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void shouldReturnFalseForOutgoingCommsWhenLatestRootQueryIsNotFound() {
+        CaseMessage latestMessage =
+            message("2", YES, null, OffsetDateTime.now());
+
+        CaseMessage differentMessage =
+            message("1", YES, null, OffsetDateTime.now().minusDays(1));
+
+        // Latest message is selected, but the matching root query
+        // cannot be found in the collection.
+        IdValue<CaseMessage> query = mock(IdValue.class);
+        when(query.getValue()).thenReturn(latestMessage);
+        when(query.getId()).thenReturn("1");
+
+        setQueries(query);
+
+        assertTrue(isLatestQueryOutgoingComms(asylumCase));
+    }
+
+    @Test
+    void shouldReturnFalseWhenLatestOutgoingMessageIsNotStaffAndHasNullParent() {
+        CaseMessage message =
+            message("1", null, null, OffsetDateTime.now());
+
+        setQueries(mockQuery(message));
+
+        assertFalse(isLatestQueryOutgoingComms(asylumCase));
+    }
+
+    @SafeVarargs
+    private void setQueries(IdValue<CaseMessage>... queries) {
+        when(asylumCase.read(
+            QM_LEGAL_REPRESENTATIVE_QUERIES,
+            CaseQueriesCollection.class
+        )).thenReturn(Optional.of(queriesCollection));
+
+        if (queries.length == 0) {
+            when(queriesCollection.getCaseMessages())
+                .thenReturn(Collections.emptyList());
+            return;
+        }
+        when(queriesCollection.getCaseMessages())
+            .thenReturn(List.of(queries));
+    }
+
+    @SuppressWarnings("unchecked")
+    private IdValue<CaseMessage> mockQuery(CaseMessage message) {
+        IdValue<CaseMessage> query = mock(IdValue.class);
+        when(query.getValue()).thenReturn(message);
+        return query;
+    }
+
+    private CaseMessage message(
+        String id,
+        YesOrNo isHmctsStaff,
+        String parentId,
+        OffsetDateTime createdOn
+    ) {
+        CaseMessage message = mock(CaseMessage.class);
+
+        when(message.getId()).thenReturn(id);
+        when(message.getIsHmctsStaff()).thenReturn(isHmctsStaff);
+        when(message.getParentId()).thenReturn(parentId);
+        when(message.getCreatedOn()).thenReturn(createdOn);
+
+        return message;
+    }
 }
+
