@@ -373,6 +373,18 @@ govnotify:
         sms: c1fac0d7-4ba1-4870-b0dd-7956445b0b3e
       legalRep:
         email: 967dd872-890e-4c0c-86aa-6e34638b4f1b
+    raiseQueryFromTribunal:
+      aip:
+        email: 19dce614-fe4f-4b74-b793-211fd391fd2b
+        sms: 5b386979-2dca-4426-8906-fe0dd940b535
+      legalRep:
+        email: b0693bc9-0fa2-43d6-b9c4-db9465723ded
+    queryResponseToTribunal:
+      aip:
+        email: 0aa2db01-53ce-4045-8965-9402dbb394eb
+        sms: 5b2323b2-da59-4953-b23b-7f3e9815f124
+      legalRep:
+        email: 1ee886b8-5d4d-4118-8b4d-e0fa89547485
     reviewDirection:
       legalRep:
         email: 99f45880-25a3-4ca4-bce0-fdc7e0a81a88

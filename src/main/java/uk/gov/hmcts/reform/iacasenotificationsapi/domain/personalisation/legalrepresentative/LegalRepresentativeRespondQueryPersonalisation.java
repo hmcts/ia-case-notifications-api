@@ -9,18 +9,22 @@ import uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.AsylumCaseDefi
 import java.util.Map;
 
 import static java.util.Objects.requireNonNull;
+import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.utils.AsylumCaseUtils.isLatestQueryOutgoingComms;
 
 
 @Service
 public class LegalRepresentativeRespondQueryPersonalisation implements LegalRepresentativeEmailNotificationPersonalisation {
 
     private final String legalRepresentativeRespondQueryTemplateId;
+    private final String legalRepresentativeQueryFromTribunalTemplateId;
     private final String iaExUiFrontendUrl;
 
     public LegalRepresentativeRespondQueryPersonalisation(
         @Value("${govnotify.template.queryResponseFromTribunal.legalRep.email}") String legalRepresentativeRespondQueryTemplateId,
-            @Value("${iaExUiFrontendUrl}") String iaExUiFrontendUrl) {
+        @Value("${govnotify.template.raiseQueryFromTribunal.legalRep.email}") String legalRepresentativeQueryFromTribunalTemplateId,
+        @Value("${iaExUiFrontendUrl}") String iaExUiFrontendUrl) {
         this.legalRepresentativeRespondQueryTemplateId = legalRepresentativeRespondQueryTemplateId;
+        this.legalRepresentativeQueryFromTribunalTemplateId = legalRepresentativeQueryFromTribunalTemplateId;
         this.iaExUiFrontendUrl = iaExUiFrontendUrl;
     }
 
@@ -31,7 +35,9 @@ public class LegalRepresentativeRespondQueryPersonalisation implements LegalRepr
 
     @Override
     public String getTemplateId(AsylumCase asylumCase) {
-        return legalRepresentativeRespondQueryTemplateId;
+        return isLatestQueryOutgoingComms(asylumCase)
+            ? legalRepresentativeQueryFromTribunalTemplateId
+            : legalRepresentativeRespondQueryTemplateId;
     }
 
     @Override

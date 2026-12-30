@@ -3,13 +3,17 @@ package uk.gov.hmcts.reform.iacasenotificationsapi.domain.personalisation.appell
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.Mock;
+import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 import uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.AsylumCase;
 import uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.NotificationType;
 import uk.gov.hmcts.reform.iacasenotificationsapi.domain.service.RecipientsFinder;
+import uk.gov.hmcts.reform.iacasenotificationsapi.domain.utils.AsylumCaseUtils;
 
 import java.util.Map;
 import java.util.Optional;
@@ -17,6 +21,7 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -38,7 +43,6 @@ public class AppellantRespondQueryPersonalisationEmailTest {
     private final String appellantGivenNames = "someAppellantGivenNames";
     private final String appellantFamilyName = "someAppellantFamilyName";
     private final String aipFrontendUrl = "[somefrontendurl](http://somefrontendurl)";
-    private final String templateId = "someTemplateId";
 
     private AppellantRespondQueryPersonalisationEmail appellantRespondQueryPersonalisationEmail;
 
@@ -49,20 +53,25 @@ public class AppellantRespondQueryPersonalisationEmailTest {
         when(asylumCase.read(APPELLANT_FAMILY_NAME, String.class)).thenReturn(Optional.of(appellantFamilyName));
 
         appellantRespondQueryPersonalisationEmail = new AppellantRespondQueryPersonalisationEmail(
-            templateId,
+            "queryResponseFromTribunal",
+            "raiseQueryFromTribunal",
             aipFrontendUrl,
             recipientsFinder
         );
     }
 
-    @Test
-    public void should_return_given_template_id() {
-        assertEquals(templateId, appellantRespondQueryPersonalisationEmail.getTemplateId(asylumCase));
+    @ParameterizedTest
+    @CsvSource({"true,raiseQueryFromTribunal", "false,queryResponseFromTribunal"})
+    public void should_return_given_template_id(boolean isOutgoingComms, String expectedTemplateId) {
+        MockedStatic<AsylumCaseUtils> utilsMock = mockStatic(AsylumCaseUtils.class);
+        utilsMock.when(() -> AsylumCaseUtils.isLatestQueryOutgoingComms(asylumCase)).thenReturn(isOutgoingComms);
+        assertEquals(expectedTemplateId, appellantRespondQueryPersonalisationEmail.getTemplateId(asylumCase));
+        utilsMock.close();
     }
 
     @Test
     public void should_return_correct_reference() {
-        assertEquals("1234_AIP_TRIBUNAL_RESPONDED_QUERY_EMAIL_NOTIFICATION", appellantRespondQueryPersonalisationEmail.getReferenceId(1234L));
+        assertEquals("1234_AIP_RESPOND_QUERY_EMAIL_NOTIFICATION", appellantRespondQueryPersonalisationEmail.getReferenceId(1234L));
     }
 
     @Test
