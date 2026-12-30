@@ -6,7 +6,21 @@ import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.tuple.ImmutablePair;
 import org.checkerframework.checker.nullness.qual.NonNull;
 import uk.gov.hmcts.reform.iacasenotificationsapi.domain.RequiredFieldMissingException;
-import uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.*;
+import uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.AppealType;
+import uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.ApplyForCosts;
+import uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.AsylumCase;
+import uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.AsylumCaseDefinition;
+import uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.ContactPreference;
+import uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.DetentionFacility;
+import uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.DocumentTag;
+import uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.DocumentWithMetadata;
+import uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.DynamicList;
+import uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.FtpaDecisionOutcomeType;
+import uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.HearingCentre;
+import uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.JourneyType;
+import uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.OtherDetentionFacilityName;
+import uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.PinInPostDetails;
+import uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.RemissionDecision;
 import uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.ccd.CaseDetails;
 import uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.ccd.Event;
 import uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.ccd.NationalityGovUk;
@@ -15,23 +29,33 @@ import uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.ccd.field.IdVa
 import uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.ccd.field.NationalityFieldValue;
 import uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.ccd.field.YesOrNo;
 import uk.gov.hmcts.reform.iacasenotificationsapi.infrastructure.AccessCodeGenerator;
+import uk.gov.hmcts.reform.iacasenotificationsapi.infrastructure.controllers.querymanagement.CaseMessage;
+import uk.gov.hmcts.reform.iacasenotificationsapi.infrastructure.controllers.querymanagement.CaseQueriesCollection;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
 import java.util.function.Function;
 
-import static java.time.LocalDate.parse;
 import static java.lang.Math.min;
-import static java.util.Collections.*;
-import static java.util.stream.Collectors.*;
+import static java.time.LocalDate.parse;
+import static java.util.Collections.emptyList;
+import static java.util.Collections.singleton;
+import static java.util.stream.Collectors.joining;
 import static org.apache.commons.lang3.StringUtils.isEmpty;
 import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.AppealType.DC;
 import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.AppealType.RP;
 import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.AsylumCaseDefinition.*;
-import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.DetentionFacility.*;
+import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.DetentionFacility.OTHER;
 import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.JourneyType.AIP;
 import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.JourneyType.REP;
 import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.entities.RemissionDecision.APPROVED;
@@ -742,5 +766,54 @@ public class AsylumCaseUtils {
         LocalDate appealDate = parse(date);
         LocalDate stf24WeeksDate = appealDate.plusWeeks(24);
         return stf24WeeksDate.format(DateTimeFormatter.ofPattern(D_MMM_YYYY));
+    }
+
+    private static CaseMessage getLatestQuery(List<IdValue<CaseMessage>> queries) {
+        Optional<CaseMessage> latestMessage =
+            queries.stream()
+                .map(IdValue::getValue)
+                .filter(Objects::nonNull)
+                .max(Comparator.comparing(m ->
+                    Optional.ofNullable(m.getCreatedOn()).orElse(OffsetDateTime.MIN)
+                ));
+
+        return latestMessage.orElse(null);
+    }
+
+    public static boolean isLatestQueryFromStaff(AsylumCase asylumCase) {
+        List<IdValue<CaseMessage>> queries =
+            asylumCase.read(QM_LEGAL_REPRESENTATIVE_QUERIES, CaseQueriesCollection.class)
+                .map(CaseQueriesCollection::getCaseMessages)
+                .orElse(Collections.emptyList());
+        CaseMessage message = getLatestQuery(queries);
+
+        if (message == null) {
+            return false;
+        } else {
+            return Optional.ofNullable(message.getIsHmctsStaff()).orElse(NO).equals(YES);
+        }
+    }
+
+
+    public static boolean isLatestQueryOutgoingComms(AsylumCase asylumCase) {
+        List<IdValue<CaseMessage>> queries =
+            asylumCase.read(QM_LEGAL_REPRESENTATIVE_QUERIES, CaseQueriesCollection.class)
+                .map(CaseQueriesCollection::getCaseMessages)
+                .orElse(Collections.emptyList());
+        CaseMessage message = getLatestQuery(queries);
+
+        if (message == null) {
+            return false;
+        }
+
+        if (message.getParentId() != null) {
+            return Optional.ofNullable(message.getIsHmctsStaff()).orElse(NO).equals(YES);
+        } else {
+            return queries.stream().map(IdValue::getValue)
+                .filter(query -> query.getId().equals(message.getId()))
+                .findFirst()
+                .map(caseMessage -> Optional.ofNullable(caseMessage.getIsHmctsStaff()).orElse(NO).equals(YES))
+                .orElse(false);
+        }
     }
 }

@@ -13,28 +13,34 @@ import java.util.Map;
 import java.util.Set;
 
 import static java.util.Objects.requireNonNull;
+import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.utils.AsylumCaseUtils.isLatestQueryOutgoingComms;
 
 
 @Service
 public class AppellantRespondQueryPersonalisationEmail implements EmailNotificationPersonalisation {
 
-    private final String templateId;
+    private final String queryResponseFromTribunalTemplateId;
+    private final String raiseQueryFromTribunalTemplateId;
     private final String iaAipFrontendUrl;
     private final RecipientsFinder recipientsFinder;
 
     public AppellantRespondQueryPersonalisationEmail(
-        @Value("${govnotify.template.queryResponseFromTribunal.aip.email}") String templateId,
+        @Value("${govnotify.template.queryResponseFromTribunal.aip.email}") String queryResponseFromTribunalTemplateId,
+        @Value("${govnotify.template.raiseQueryFromTribunal.aip.email}") String raiseQueryFromTribunalTemplateId,
         @Value("${iaAipFrontendUrl}") String iaAipFrontendUrl,
         RecipientsFinder recipientsFinder
     ) {
-        this.templateId = templateId;
+        this.queryResponseFromTribunalTemplateId = queryResponseFromTribunalTemplateId;
+        this.raiseQueryFromTribunalTemplateId = raiseQueryFromTribunalTemplateId;
         this.iaAipFrontendUrl = iaAipFrontendUrl;
         this.recipientsFinder = recipientsFinder;
     }
 
     @Override
     public String getTemplateId(AsylumCase asylumCase) {
-        return templateId;
+        return isLatestQueryOutgoingComms(asylumCase)
+            ? raiseQueryFromTribunalTemplateId
+            : queryResponseFromTribunalTemplateId;
     }
 
     @Override
@@ -44,7 +50,7 @@ public class AppellantRespondQueryPersonalisationEmail implements EmailNotificat
 
     @Override
     public String getReferenceId(Long caseId) {
-        return caseId + "_AIP_TRIBUNAL_RESPONDED_QUERY_EMAIL_NOTIFICATION";
+        return caseId + "_AIP_RESPOND_QUERY_EMAIL_NOTIFICATION";
     }
 
 

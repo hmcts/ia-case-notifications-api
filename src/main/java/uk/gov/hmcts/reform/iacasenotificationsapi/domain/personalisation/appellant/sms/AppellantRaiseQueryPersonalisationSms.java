@@ -13,27 +13,42 @@ import java.util.Map;
 import java.util.Set;
 
 import static java.util.Objects.requireNonNull;
+import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.utils.AsylumCaseUtils.isLatestQueryFromStaff;
+import static uk.gov.hmcts.reform.iacasenotificationsapi.domain.utils.AsylumCaseUtils.isLatestQueryOutgoingComms;
 
 @Service
 public class AppellantRaiseQueryPersonalisationSms implements SmsNotificationPersonalisation {
 
     private final String appellantRaiseQueryTemplateId;
+    private final String appellantRespondToTribunalTemplateId;
+    private final String appellantRaiseQueryFromTribunalTemplateId;
     private final RecipientsFinder recipientsFinder;
     private final String iaAipFrontendUrl;
 
     public AppellantRaiseQueryPersonalisationSms(
         @Value("${govnotify.template.raiseQueryToTribunal.aip.sms}") String appellantRaiseQueryTemplateId,
+        @Value("${govnotify.template.queryResponseToTribunal.aip.sms}") String appellantRespondToTribunalTemplateId,
+        @Value("${govnotify.template.raiseQueryFromTribunal.aip.sms}") String appellantRaiseQueryFromTribunalTemplateId,
         @Value("${iaAipFrontendUrl}") String iaAipFrontendUrl,
         RecipientsFinder recipientsFinder
     ) {
         this.appellantRaiseQueryTemplateId = appellantRaiseQueryTemplateId;
+        this.appellantRespondToTribunalTemplateId = appellantRespondToTribunalTemplateId;
+        this.appellantRaiseQueryFromTribunalTemplateId = appellantRaiseQueryFromTribunalTemplateId;
         this.iaAipFrontendUrl = iaAipFrontendUrl;
         this.recipientsFinder = recipientsFinder;
     }
 
     @Override
     public String getTemplateId(AsylumCase asylumCase) {
-        return appellantRaiseQueryTemplateId;
+        boolean isStaff = isLatestQueryFromStaff(asylumCase);
+        boolean isOutgoingComms = isLatestQueryOutgoingComms(asylumCase);
+        if (isStaff && isOutgoingComms) {
+            return appellantRaiseQueryFromTribunalTemplateId;
+        }
+        return isOutgoingComms
+            ? appellantRespondToTribunalTemplateId
+            : appellantRaiseQueryTemplateId;
     }
 
     @Override
